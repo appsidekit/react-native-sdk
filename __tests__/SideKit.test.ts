@@ -4,6 +4,7 @@ import { Meerkat } from '../src/core/Meerkat';
 import { AuthAgent } from '../src/core/AuthAgent';
 import { GateInformation } from '../src/models/GateInformation';
 import { VersionGateType } from '../src/types';
+import { subscribeToLifecycle } from '../src/utils/lifecycle';
 
 // Mock dependencies
 jest.mock('../src/core/SettingsStore');
@@ -593,6 +594,24 @@ describe('SideKit', () => {
 
       expect(Meerkat).toHaveBeenCalledWith('test-api-key-2');
     });
+
+    it.each(['', '   '])(
+      'should keep lifecycle subscription and configured state when reconfigured with invalid key %j',
+      async (badKey) => {
+        const unsubscribe = jest.fn();
+        (subscribeToLifecycle as jest.Mock).mockReturnValueOnce(unsubscribe);
+
+        await sideKit.configure('test-api-key');
+        expect(sideKit.isConfigured).toBe(true);
+
+        await expect(sideKit.configure(badKey)).rejects.toThrow(
+          'API key is required'
+        );
+
+        expect(sideKit.isConfigured).toBe(true);
+        expect(unsubscribe).not.toHaveBeenCalled();
+      }
+    );
   });
 
   describe('subscribe error handling', () => {

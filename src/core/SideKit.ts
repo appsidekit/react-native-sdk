@@ -98,14 +98,15 @@ export class SideKit {
    * the SDK, loads cached settings, checks version compliance, and sets up lifecycle tracking.
    */
   async configure(apiKey: string, options?: ConfigOptions): Promise<void> {
+    // Validate API key before touching existing state, so a rejected
+    // reconfigure leaves a configured SDK intact.
+    if (!apiKey || apiKey.trim().length === 0) {
+      throw new Error('API key is required');
+    }
+
     if (this._isConfigured) {
       log('SDK already configured, reconfiguring...');
       this.cleanup();
-    }
-
-    // Validate API key
-    if (!apiKey || apiKey.trim().length === 0) {
-      throw new Error('API key is required');
     }
 
     // Set verbose logging
